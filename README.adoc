@@ -1,0 +1,100 @@
+= eikomatrix
+
+The `eikomatrix` command for matrix symbols — QR Code (ISO/IEC 18004), Micro
+QR Code and rMQR (ISO/IEC 23941) — and the Ruby umbrella gem behind it.
+
+The gem is named `eikomatrix`; the command is `eikomatrix`. Symbol decoding
+lives in the https://rubygems.org/gems/eikomatrix-qr[`eikomatrix-qr`] gem
+(`Eikomatrix::Qr`); this gem is the command-line layer on top of it. The same
+`eikomatrix` command is also available as a Rust binary in the
+https://github.com/eikomatrix/eikomatrix-qr[`eikomatrix-qr`] workspace.
+
+== Installation
+
+[source,bash]
+----
+gem install eikomatrix
+----
+
+Or in a Gemfile:
+
+[source,ruby]
+----
+gem "eikomatrix"
+----
+
+== Usage
+
+[source,bash]
+----
+eikomatrix validate FILE...
+eikomatrix validate FILE... --json
+eikomatrix --version
+eikomatrix --help
+----
+
+`eikomatrix validate FILE... [--json]` decodes each file as a matrix symbol
+and reports whether it is valid. A matrix symbol file is a module-grid text
+file as `Eikomatrix::Qr::Code#to_ascii` emits: one line per row, `#` dark and
+`.` light, without the quiet zone.
+
+[source,text]
+----
+$ eikomatrix validate hello.txt
+hello.txt: valid: QR Code version 1, error level M, mask 0, 21x21 modules, payload "HELLO WORLD"
+----
+
+The exit code is 0 when every file is a valid symbol, 1 when a file is not a
+valid symbol, and 2 for a usage error or a file that cannot be read.
+
+`--json` emits an array with one object per file:
+
+[source,json]
+----
+[
+  {"path":"hello.txt","status":"valid","kind":"qr","version":1,"error_level":"M","mask":0,"width":21,"height":21,"quiet_zone":4,"payload":"HELLO WORLD","eci":null,"fnc1":null,"structured_append":null},
+  {"path":"bad.txt","status":"invalid","error":"format-info: QR 21x21 grid carries unreadable format information"},
+  {"path":"missing.txt","status":"error","error":"No such file or directory @ rb_sysopen - missing.txt"}
+]
+----
+
+`status` is `valid`, `invalid` or `error`. For a valid symbol the object
+carries `kind` (`qr`, `micro_qr` or `rmqr`), `version`, `error_level` (`L`,
+`M`, `Q`, `H`, or `null` for Micro QR M1), `mask`, `width`, `height` and
+`quiet_zone` in modules, the decoded `payload` text, `eci`, `fnc1` and the
+`structured_append` header (`index`, `total`, `parity`) when present.
+
+PNG projections are not decoded by this gem yet; they are reported as
+invalid. (The Rust `eikomatrix` command validates PNG projections too.)
+
+== Library
+
+[source,ruby]
+----
+require "eikomatrix"
+
+result = Eikomatrix::Validator.validate_file("hello.txt")
+result.status         # => :valid
+result.symbol.kind    # => :qr
+result.symbol.payload # => "HELLO WORLD"
+
+result = Eikomatrix::Validator.validate_text(File.read("hello.txt"))
+result.valid?         # => true
+----
+
+`Eikomatrix::Validator` exposes `validate_file(path)`, `validate_bytes(bytes)`
+and `validate_text(text)`; each returns a `Validator::Result` whose `status`
+is `:valid`, `:invalid` or `:error`, `symbol` is the decoded `Validator::Symbol`
+metadata and payload, and `error` carries the reason when not valid.
+
+== Development
+
+[source,bash]
+----
+bundle install
+bundle exec rake spec
+----
+
+== License
+
+BSD-2-Clause. See `LICENSE`.
