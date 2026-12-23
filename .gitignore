@@ -1,0 +1,17 @@
+*.gem
+/.bundle/
+/coverage/
+/pkg/
+/tmp/
+/vendor/bundle
+/spec/reports/
+/spec/examples.txt
+/Gemfile.lock
+/.rspec_status
+/.ruby-version
+/.ruby-gemset
+/.yardoc/
+/_yardoc/
+/doc/
+/rdoc/
+.DS_Store
