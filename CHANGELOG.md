@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* Declare the `eikomatrix_ruby` extension Ractor-safe (`rb_ext_ractor_safe` in
+  its init), so a worker Ractor can build and read `Eikomatrix::Matrix` and
+  `Eikomatrix::LossReport`.
 * Add the Eikomatrix Matrix Symbol Model native bindings (magnus + rb_sys over
   the `eikomatrix` Rust crate 0.1.1): `Eikomatrix::Matrix`,
   `Eikomatrix::LossReport`, `Eikomatrix::LossEntry` and `Eikomatrix::LossError`.
