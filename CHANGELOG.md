@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+* Add the Eikomatrix Matrix Symbol Model native bindings (magnus + rb_sys over
+  the `eikomatrix` Rust crate 0.1.1): `Eikomatrix::Matrix`,
+  `Eikomatrix::LossReport`, `Eikomatrix::LossEntry` and `Eikomatrix::LossError`.
+* Package the native extension as precompiled platform gems with the plain
+  source gem; update the repository URLs to `eikomatrix-ruby`.
+
 ## 0.1.0 / Unreleased
 
 * Initial release: the `eikomatrix` command with
