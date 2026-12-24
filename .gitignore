@@ -1,3 +1,19 @@
+# Rust build output
+/target
+/ext/eikomatrix_ruby/.rb-sys
+
+# Compiled native extension
+lib/eikomatrix/*.bundle
+lib/eikomatrix/*.so
+lib/eikomatrix/*.dylib
+lib/eikomatrix/*.dll
+
+# Local extension build artifacts
+ext/eikomatrix_ruby/Makefile
+ext/eikomatrix_ruby/mkmf.log
+ext/eikomatrix_ruby/*.bundle
+ext/eikomatrix_ruby/*.bundle.dSYM/
+
 *.gem
 /.bundle/
 /coverage/

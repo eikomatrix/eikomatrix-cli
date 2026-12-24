@@ -1,11 +1,15 @@
 = eikomatrix
 
-The `eikomatrix` command for matrix symbols — QR Code (ISO/IEC 18004), Micro
-QR Code and rMQR (ISO/IEC 23941) — and the Ruby umbrella gem behind it.
+The Ruby package of the *Eikomatrix Matrix Symbol Model* — the format-free 2-D
+matrix-symbol super-model — and the `eikomatrix` command for matrix symbols:
+QR Code (ISO/IEC 18004), Micro QR Code and rMQR (ISO/IEC 23941).
 
-The gem is named `eikomatrix`; the command is `eikomatrix`. Symbol decoding
-lives in the https://rubygems.org/gems/eikomatrix-qr[`eikomatrix-qr`] gem
-(`Eikomatrix::Qr`); this gem is the command-line layer on top of it. The same
+The matrix model is the native binding to the
+https://crates.io/crates/eikomatrix[`eikomatrix`] Rust crate: one internal model
+for matrix-symbol semantics (the module grid plus its quiet zone) of which
+symbologies are encodings. Symbology encoding and decoding lives in the
+https://rubygems.org/gems/eikomatrix-qr[`eikomatrix-qr`] gem (`Eikomatrix::Qr`);
+this gem depends on it for the `eikomatrix validate` command. The same
 `eikomatrix` command is also available as a Rust binary in the
 https://github.com/eikomatrix/eikomatrix-qr[`eikomatrix-qr`] workspace.
 
@@ -23,7 +27,94 @@ Or in a Gemfile:
 gem "eikomatrix"
 ----
 
-== Usage
+== The Matrix Symbol Model
+
+[source,ruby]
+----
+require "eikomatrix"
+
+matrix = Eikomatrix::Matrix.new(3, 2, [true, false, false, false, false, true], 2)
+matrix.width      # => 3
+matrix.height     # => 2
+matrix.quiet_zone # => 2
+matrix.modules    # => [true, false, false, false, false, true] (row-major, true = dark)
+matrix.rows       # => [[true, false, false], [false, false, true]]
+
+matrix.module(0, 0) # => true
+matrix.module(1, 2) # => true
+matrix.module(2, 0) # => nil (out of bounds)
+matrix.dark?(1, 2)  # => true
+matrix.dark?(2, 0)  # => false (out of bounds is light)
+
+matrix.to_ascii # => "#..\n..#\n"
+----
+
+`Eikomatrix::Matrix.new(width, height, modules, quiet_zone = 0)` builds a
+matrix from its module grid: an Array of booleans in row-major order (`true` =
+dark). The quiet zone is metadata — it is not part of the grid; projections
+apply it. Two matrices are equal when their extents, module grids and quiet
+zones are equal.
+
+A matrix that cannot be built raises `Eikomatrix::LossError`, carrying the
+`Eikomatrix::LossReport`:
+
+[source,ruby]
+----
+begin
+  Eikomatrix::Matrix.new(2, 2, [true, false, true], 4)
+rescue Eikomatrix::LossError => e
+  e.report.faithful?            # => false
+  e.report.entries.first.code   # => "module-count"
+  e.report.entries.first.detail # => "matrix 2x2 expects 4 modules, got 3"
+  e.message                     # => "module-count: matrix 2x2 expects 4 modules, got 3"
+end
+----
+
+=== LossReport and LossEntry
+
+`Eikomatrix::LossReport` is the report every projection carries: empty when
+faithful, one `Eikomatrix::LossEntry` per loss when loud. It doubles as the
+projection error: a projection that cannot run answers with a report whose
+entry explains the failure.
+
+[source,ruby]
+----
+report = Eikomatrix::LossReport.faithful
+report.faithful? # => true
+report.entries   # => []
+report.to_s      # => "faithful projection"
+
+report = Eikomatrix::LossReport.loss("unsupported-symbol", "symbology dropped")
+report.faithful? # => false
+report.push("quiet-zone", "quiet zone approximated")
+report.entries.map(&:code)   # => ["unsupported-symbol", "quiet-zone"]
+report.entries.first.detail  # => "symbology dropped"
+report.to_s # => "unsupported-symbol: symbology dropped; quiet-zone: quiet zone approximated"
+
+other = Eikomatrix::LossReport.loss("mask", "mask unresolved")
+report.merge(other)
+report.to_s # => "unsupported-symbol: symbology dropped; quiet-zone: quiet zone approximated; mask: mask unresolved"
+----
+
+`push` and `merge` modify the report in place. A `Eikomatrix::LossEntry` carries
+its machine-readable `code` and human-readable `detail`.
+
+=== Projecting a format model
+
+A matrix can be built from the module grid a format model exposes, for example
+`Eikomatrix::Qr::Code`:
+
+[source,ruby]
+----
+require "eikomatrix/qr"
+
+code = Eikomatrix::Qr.make("HELLO WORLD", error: "M", mask: 0)
+matrix = Eikomatrix::Matrix.new(code.width, code.height, code.modules, code.quiet_zone)
+
+matrix.to_ascii == code.to_ascii # => true
+----
+
+== Command line
 
 [source,bash]
 ----
@@ -67,7 +158,7 @@ carries `kind` (`qr`, `micro_qr` or `rmqr`), `version`, `error_level` (`L`,
 PNG projections are not decoded by this gem yet; they are reported as
 invalid. (The Rust `eikomatrix` command validates PNG projections too.)
 
-== Library
+== Validator library
 
 [source,ruby]
 ----
@@ -92,8 +183,14 @@ metadata and payload, and `error` carries the reason when not valid.
 [source,bash]
 ----
 bundle install
+bundle exec rake compile
 bundle exec rake spec
 ----
+
+`rake compile` builds the Rust extension (`ext/eikomatrix_ruby`) into
+`lib/eikomatrix/eikomatrix_ruby`; the platform gems are cross-compiled through
+rb-sys-dock by `.github/workflows/gem-build.yml` and published by
+`.github/workflows/release.yml`.
 
 == License
 

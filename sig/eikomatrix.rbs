@@ -1,0 +1,43 @@
+# Type signatures for the eikomatrix gem (eikomatrix bindings via Magnus).
+module Eikomatrix
+  VERSION: String
+
+  class LossEntry
+    def code: () -> String
+    def detail: () -> String
+    def ==: (untyped other) -> bool
+    def inspect: () -> String
+  end
+
+  class LossReport
+    def self.faithful: () -> LossReport
+    def self.loss: (String | Symbol code, String | Symbol detail) -> LossReport
+
+    def faithful?: () -> bool
+    def entries: () -> Array[LossEntry]
+    def push: (String | Symbol code, String | Symbol detail) -> nil
+    def merge: (LossReport other) -> nil
+    def to_s: () -> String
+    def ==: (untyped other) -> bool
+    def inspect: () -> String
+  end
+
+  class LossError < StandardError
+    def report: () -> LossReport?
+  end
+
+  class Matrix
+    def self.new: (Integer width, Integer height, Array[bool] modules, ?Integer quiet_zone) -> Matrix
+
+    def width: () -> Integer
+    def height: () -> Integer
+    def modules: () -> Array[bool]
+    def quiet_zone: () -> Integer
+    def module: (Integer row, Integer column) -> bool?
+    def dark?: (Integer row, Integer column) -> bool
+    def rows: () -> Array[Array[bool]]
+    def to_ascii: () -> String
+    def ==: (untyped other) -> bool
+    def inspect: () -> String
+  end
+end
